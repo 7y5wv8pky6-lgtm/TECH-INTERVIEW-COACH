@@ -1,0 +1,52 @@
+# Netlify configuration — single source of truth for build, functions, routing and headers.
+# Architecture rule (see CLAUDE.md): the browser talks ONLY to /api/*, which is routed to Netlify Functions.
+
+[build]
+  command   = "npm run build"
+  publish   = "frontend/dist"
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[functions]
+  node_bundler = "esbuild"
+
+# Local development: `netlify dev` serves Vite and the functions on one origin (http://localhost:8888).
+[dev]
+  command    = "npm run dev:frontend"
+  targetPort = 5173
+  port       = 8888
+  framework  = "#custom"
+  autoLaunch = false
+
+# --- Routing ---------------------------------------------------------------
+# API: /api/<name> -> /.netlify/functions/<name>
+[[redirects]]
+  from   = "/api/*"
+  to     = "/.netlify/functions/:splat"
+  status = 200
+  force  = true
+
+# SPA fallback for client-side routes (must stay last).
+[[redirects]]
+  from   = "/*"
+  to     = "/index.html"
+  status = 200
+
+# --- Security headers -----------------------------------------------------
+# The Content-Security-Policy (incl. connect-src 'self', which stops the browser from calling
+# AI/DB/external APIs directly) is injected into index.html at build time — see frontend/vite.config.ts.
+# It is not set here because netlify.toml headers also apply in `netlify dev` and would break Vite HMR.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options  = "nosniff"
+    X-Frame-Options         = "DENY"
+    Referrer-Policy         = "strict-origin-when-cross-origin"
+    Permissions-Policy      = "camera=(), microphone=(), geolocation=()"
+
+[[headers]]
+  for = "/api/*"
+  [headers.values]
+    Cache-Control = "no-store"
