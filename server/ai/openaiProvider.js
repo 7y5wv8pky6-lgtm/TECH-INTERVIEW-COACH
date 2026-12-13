@@ -1,11 +1,14 @@
 // ספק AI אמיתי: OpenAI Chat Completions עם Structured Outputs (JSON Schema).
-// המפתח OPENAI_API_KEY נשמר רק במשתני הסביבה של Netlify ולא מגיע לדפדפן.
+// ב-Netlify, ה-AI Gateway מזריק לפונקציות את OPENAI_API_KEY ואת OPENAI_BASE_URL לבד,
+// כך שאין צורך במפתח משלכם. אם מגדירים מפתח OpenAI אישי, הבקשות הולכות ישירות ל-OpenAI.
+// המפתח נשאר בשרת ולא מגיע לדפדפן.
 import { AIUnavailableError, AIOutputError } from "../errors.js";
 
 export class OpenAIProvider {
-  constructor({ apiKey, model = "gpt-4o-mini", timeoutMs = 25000 } = {}) {
+  constructor({ apiKey, model = "gpt-4o-mini", timeoutMs = 25000, baseUrl = process.env.OPENAI_BASE_URL } = {}) {
     this.name = "openai";
     this.apiKey = apiKey;
+    this.baseUrl = (baseUrl || "https://api.openai.com/v1").replace(/\/+$/, "");
     this.model = model;
     this.timeoutMs = timeoutMs;
   }
@@ -14,7 +17,7 @@ export class OpenAIProvider {
   async complete({ system, user, schemaName, schema }) {
     let res;
     try {
-      res = await fetch("https://api.openai.com/v1/chat/completions", {
+      res = await fetch(`${this.baseUrl}/chat/completions`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${this.apiKey}` },
         signal: AbortSignal.timeout(this.timeoutMs),
