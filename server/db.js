@@ -1,16 +1,17 @@
 // חיבור למסד הנתונים.
-// בייצור: Netlify DB (PostgreSQL של Neon). כתובת החיבור מגיעה ממשתנה הסביבה
-// NETLIFY_DATABASE_URL, ש-Netlify מגדיר לבד. היא נשארת בשרת ולא נחשפת בדפדפן.
+// בייצור: Netlify Database (PostgreSQL מנוהל). החבילה @netlify/database מוצאת לבד
+// את כתובת החיבור הנכונה (משתנה הסביבה NETLIFY_DB_URL ש-Netlify מזריק לפונקציות).
+// הכתובת נשארת בשרת ולא נחשפת בדפדפן.
 // בבדיקות אפשר להעביר כל אובייקט עם query(text, params) שמחזיר מערך שורות.
-import { neon } from "@netlify/neon";
+import { getDatabase } from "@netlify/database";
 import { SCHEMA_SQL } from "./schema.js";
 
 let cached = null;
 
 export function getDb() {
   if (!cached) {
-    const sql = neon(); // קורא את NETLIFY_DATABASE_URL
-    cached = { query: (text, params = []) => sql.query(text, params) };
+    const conn = getDatabase();
+    cached = { query: async (text, params = []) => (await conn.pool.query(text, params)).rows };
   }
   return cached;
 }
