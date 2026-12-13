@@ -1,0 +1,31 @@
+# הגדרות Netlify: בונה את צד הלקוח (React) ומפרסם את צד השרת (Netlify Functions).
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+[dev]
+  framework = "vite"
+  targetPort = 5173
+
+# כל בקשה ל-/api/* עוברת לפונקציה api (צד השרת). הכלל הזה חייב להופיע לפני כלל ה-SPA.
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+
+# ניתוב של אפליקציית עמוד-יחיד: כל כתובת שאינה קובץ או /api מחזירה את index.html
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
